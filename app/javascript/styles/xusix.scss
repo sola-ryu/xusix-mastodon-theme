@@ -41,5 +41,64 @@ html:not([data-color-scheme]) {
   --color-border-error: #{$cubik-red};
   --color-border-success-soft: #{$cubik-green};
 
-  --color-shadow-primary: rgba(0, 0, 0, 0.6);
+  --color-shadow-primary: rgb(0 0 0 / 60%);
+}
+
+// Xusix light theme - override upstream design tokens for the light scheme
+[data-color-scheme='light'] {
+  --color-text-primary: #{$xusix-light-primary-color};
+  --color-text-secondary: #{$xusix-light-secondary-color};
+  --color-text-tertiary: #{$xusix-600};
+  --color-text-inverted: #{$xusix-100};
+  --color-text-brand: #{$xusix-700};
+  --color-text-brand-soft: #{$xusix-600};
+  --color-text-brand-on-inverted: #{$xusix-300};
+  --color-text-error: #{$cubik-red-dark};
+  --color-text-warning: #{$cubik-yellow-dark};
+  --color-text-success: #{$cubik-green-dark};
+  --color-text-on-brand-base: #fff;
+  --color-text-on-error-base: #fff;
+
+  --color-bg-primary: #fff;
+  --color-bg-secondary: #{$xusix-50};
+  --color-bg-tertiary: #{$xusix-100};
+  --color-bg-inverted: #{$xusix-900};
+  --color-bg-brand-base: #{$xusix-light-highlight-color};
+  --color-bg-brand-base-hover: #{$xusix-700};
+  --color-bg-brand-soft: #{$xusix-100};
+  --color-bg-brand-softest: #{$xusix-50};
+  --color-bg-error-base: #{$cubik-red-dark};
+  --color-bg-error-base-hover: #{$xusix-700};
+  --color-bg-success-base: #{$cubik-green-dark};
+
+  --color-border-primary: #{$xusix-light-border-color};
+  --color-border-strong: #{$xusix-light-primary-color};
+  --color-border-brand: #{$xusix-light-highlight-color};
+  --color-border-brand-soft: #{$xusix-200};
+  --color-border-error: #{$cubik-red-dark};
+  --color-border-success-soft: #{$cubik-green-dark};
+
+  --color-shadow-primary: rgb(0 0 0 / 25%);
+}
+
+// Upstream's high contrast overrides are more specific than the blocks above,
+// so they would otherwise drag the brand tokens back to Mastodon indigo.
+[data-color-scheme='dark'][data-contrast='high'],
+[data-contrast='high'] [data-color-scheme='dark'],
+html:not([data-color-scheme])[data-contrast='high'],
+[data-contrast='high'] html:not([data-color-scheme]) {
+  --color-text-primary: #{$xusix-secondary-color};
+  --color-text-brand: #{$xusix-200};
+  --color-bg-error-base: #{$cubik-red};
+  --color-border-primary: #{$xusix-700};
+}
+
+[data-color-scheme='light'][data-contrast='high'],
+[data-contrast='high'] [data-color-scheme='light'] {
+  --color-text-primary: #000;
+  --color-text-secondary: #{$xusix-light-primary-color};
+  --color-text-tertiary: #{$xusix-700};
+  --color-text-brand: #{$xusix-800};
+  --color-bg-error-base: #{$cubik-red-dark};
+  --color-border-primary: #{$xusix-200};
 }

@@ -2,26 +2,156 @@
 @use 'variables' as *;
 
 // https://codepen.io/alanaktion/pen/ExpxLVa
+//
+// The raised chrome below (buttons, tab bars, column headers, page background)
+// is drawn with gradients and edge highlights, which upstream's flat design
+// tokens can't express. Each color scheme therefore publishes its own set of
+// --xusix-* chrome variables and the rules further down only read those, so
+// nothing here hard-codes a dark color that would leak into the light scheme.
 
+// Shared across both schemes: the pressed and hovered states of a button stay
+// brand red on any background, with white text over them.
 :root {
+  --xusix-button-bg-hover: linear-gradient(#e04e4e, #cd0c0c 45%, #ca0303);
+  --xusix-button-bg-active: linear-gradient(#660709, #4f0507);
+  --xusix-button-color-hover: #fff;
+  --xusix-button-shadow-active: 0 2px 2px #2c0304 inset;
+}
+
+[data-color-scheme='dark'],
+html:not([data-color-scheme]) {
   --xusix-red: #{$xusix-800};
   --xusix-red-lighter: #{$xusix-600};
+
+  --xusix-app-bg: linear-gradient(
+    #{$xusix-800},
+    #{color.change($xusix-800, $lightness: 0.15, $chroma: 0.04)}
+  );
+  --xusix-scrollbar-thumb: #{$xusix-800};
+  --xusix-scrollbar-track: rgb(34 34 34 / 25%);
+
+  --xusix-button-bg: linear-gradient(#3f3f3f, #0e0e0e);
+  --xusix-button-color: #fff;
+  --xusix-button-border: #070707;
+
+  --xusix-tab-bg: linear-gradient(#838383, #444 50%, #{$xusix-base-color} 50%, #333);
+  --xusix-tab-color: #fff;
+  --xusix-tab-border: #242424;
+  --xusix-tab-border-bottom: #404040;
+  --xusix-tab-bg-hover: linear-gradient(
+    #{color.change($xusix-800, $lightness: 0.51)},
+    #{color.change($xusix-800, $lightness: 0.27)} 50%,
+    #{color.change($xusix-800, $lightness: 0.19)} 50%,
+    #{color.change($xusix-800, $lightness: 0.2)}
+  );
+  --xusix-tab-border-hover: #{color.change($xusix-800, $lightness: 0.14)};
+  --xusix-tab-border-bottom-hover: #{color.change($xusix-800, $lightness: 0.25)};
+  --xusix-tab-shadow-hover:
+    0 -1px 0 #{color.change($xusix-800, $lightness: 0.15)} inset,
+    0 1px 0 #{color.change($xusix-800, $lightness: 0.45)} inset;
+  --xusix-tab-bg-active: linear-gradient(
+    #{color.change($xusix-800, $lightness: 0.41)},
+    #{color.change($xusix-800, $lightness: 0.17)} 50%,
+    #{color.change($xusix-800, $lightness: 0.09)} 50%,
+    #{color.change($xusix-800, $lightness: 0.1)}
+  );
+  --xusix-tab-border-active: #{color.change($xusix-800, $lightness: 0.04)};
+  --xusix-tab-border-bottom-active: #{color.change($xusix-800, $lightness: 0.15)};
+  --xusix-tab-shadow-active:
+    0 -1px 0 #{color.change($xusix-800, $lightness: 0.05)} inset,
+    0 1px 0 #{color.change($xusix-800, $lightness: 0.35)} inset;
+
+  --xusix-header-bg: linear-gradient(#636363, #202020 50%, #000 50%, #000);
+  --xusix-header-color: #fff;
+  --xusix-header-text-shadow: 0 1px 0 rgb(0 0 0 / 47%);
+  --xusix-header-border-top: #858585;
+  --xusix-header-border-bottom: #000;
+  --xusix-header-shadow: 0 -1px 0 #636363 inset, 0 1px 0 #858585 inset;
+}
+
+// The light scheme keeps the same raised shapes, but flips the convention: the
+// highlight sits on the top edge and the shadow on the bottom, and the reds
+// move to the pale end of the ramp so they stay in the background of the page
+// rather than fighting the content on top of them.
+[data-color-scheme='light'] {
+  --xusix-red: #{$xusix-700};
+  --xusix-red-lighter: #{$xusix-500};
+
+  --xusix-app-bg: linear-gradient(
+    #{$xusix-200},
+    #{color.change($xusix-200, $lightness: 0.97, $chroma: 0.02)}
+  );
+  --xusix-scrollbar-thumb: #{$xusix-500};
+  --xusix-scrollbar-track: rgb(255 255 255 / 45%);
+
+  --xusix-button-bg: linear-gradient(
+    #{$xusix-light-chrome-highlight},
+    #{$xusix-light-chrome-face}
+  );
+  --xusix-button-color: #{$xusix-light-primary-color};
+  --xusix-button-border: #{$xusix-light-chrome-edge};
+
+  --xusix-tab-bg: linear-gradient(
+    #{$xusix-light-chrome-highlight},
+    #{$xusix-light-chrome-upper} 50%,
+    #{$xusix-light-chrome-face} 50%,
+    #{$xusix-light-chrome-lower}
+  );
+  --xusix-tab-color: #{$xusix-light-primary-color};
+  --xusix-tab-border: #{$xusix-light-chrome-edge};
+  --xusix-tab-border-bottom: #{$xusix-light-chrome-edge-bottom};
+  --xusix-tab-bg-hover: linear-gradient(
+    #{color.change($xusix-800, $lightness: 0.98, $chroma: 0.02)},
+    #{color.change($xusix-800, $lightness: 0.93, $chroma: 0.04)} 50%,
+    #{color.change($xusix-800, $lightness: 0.88, $chroma: 0.06)} 50%,
+    #{color.change($xusix-800, $lightness: 0.91, $chroma: 0.05)}
+  );
+  --xusix-tab-border-hover: #{color.change($xusix-800, $lightness: 0.82, $chroma: 0.08)};
+  --xusix-tab-border-bottom-hover: #{color.change($xusix-800, $lightness: 0.75, $chroma: 0.09)};
+  --xusix-tab-shadow-hover:
+    0 -1px 0 #{color.change($xusix-800, $lightness: 0.84, $chroma: 0.06)} inset,
+    0 1px 0 #{color.change($xusix-800, $lightness: 0.99, $chroma: 0.01)} inset;
+  --xusix-tab-bg-active: linear-gradient(
+    #{color.change($xusix-800, $lightness: 0.92, $chroma: 0.04)},
+    #{color.change($xusix-800, $lightness: 0.87, $chroma: 0.06)} 50%,
+    #{color.change($xusix-800, $lightness: 0.82, $chroma: 0.08)} 50%,
+    #{color.change($xusix-800, $lightness: 0.85, $chroma: 0.07)}
+  );
+  --xusix-tab-border-active: #{color.change($xusix-800, $lightness: 0.76, $chroma: 0.09)};
+  --xusix-tab-border-bottom-active: #{color.change($xusix-800, $lightness: 0.7, $chroma: 0.1)};
+  --xusix-tab-shadow-active:
+    0 -1px 0 #{color.change($xusix-800, $lightness: 0.78, $chroma: 0.08)} inset,
+    0 1px 0 #{color.change($xusix-800, $lightness: 0.94, $chroma: 0.03)} inset;
+
+  --xusix-header-bg: linear-gradient(
+    #{$xusix-light-chrome-highlight},
+    #{$xusix-light-chrome-upper} 50%,
+    #{$xusix-light-chrome-face} 50%,
+    #{$xusix-light-chrome-face}
+  );
+  --xusix-header-color: #{$xusix-light-primary-color};
+  --xusix-header-text-shadow: 0 1px 0 rgb(255 255 255 / 70%);
+  --xusix-header-border-top: #{$xusix-light-chrome-highlight};
+  --xusix-header-border-bottom: #{$xusix-light-chrome-edge-bottom};
+  --xusix-header-shadow:
+    0 -1px 0 #{$xusix-light-chrome-edge} inset,
+    0 1px 0 #{$xusix-light-chrome-highlight} inset;
 }
 
 html {
-  scrollbar-color: $xusix-800 rgba(#222, 0.25);
+  scrollbar-color: var(--xusix-scrollbar-thumb) var(--xusix-scrollbar-track);
 }
 
 // Change the appearance of buttons
 .button, .block-button, .btn {
   &, .simple_form & {
-    background: linear-gradient(#3F3F3F, #0e0e0e);
-    color: #fff;
-    border: 1px solid #070707;
+    background: var(--xusix-button-bg);
+    color: var(--xusix-button-color);
+    border: 1px solid var(--xusix-button-border);
     border-radius: 2px;
 
     &.button-alternative-2 {
-      color: #fff;
+      color: var(--xusix-button-color);
     }
 
     &.button-tertiary {
@@ -30,12 +160,14 @@ html {
 
     &:hover:not([disabled], .disabled),
     &:focus:not([disabled], .disabled) {
-      background: linear-gradient(#E04E4E, #CD0C0C 45%, #CA0303);
+      background: var(--xusix-button-bg-hover);
+      color: var(--xusix-button-color-hover);
     }
 
     &:active:not([disabled], .disabled) {
-      background: linear-gradient(#660709, #4F0507);
-      box-shadow: 0 2px 2px #2C0304 inset;
+      background: var(--xusix-button-bg-active);
+      color: var(--xusix-button-color-hover);
+      box-shadow: var(--xusix-button-shadow-active);
     }
   }
 }
@@ -49,14 +181,14 @@ html {
   textarea {
     &:active,
     &:focus {
-      border-color: $xusix-600;
+      border-color: var(--color-border-brand);
     }
   }
 }
 
 #mastodon,
 .public-layout {
-  background: linear-gradient($xusix-800, color.change($xusix-800, $lightness: 0.15, $chroma: 0.04));
+  background: var(--xusix-app-bg);
   background-attachment: fixed;
 }
 
@@ -65,33 +197,21 @@ html {
 }
 
 .drawer__tab, .column-header__button {
-  border: 1px solid #242424;
-  border-bottom-color: #404040;
-  background: linear-gradient(#838383, #444 50%, $xusix-base-color 50%, #333);
-  color: #fff;
+  border: 1px solid var(--xusix-tab-border);
+  border-bottom-color: var(--xusix-tab-border-bottom);
+  background: var(--xusix-tab-bg);
+  color: var(--xusix-tab-color);
   &:hover {
-    border-color: color.change($xusix-800, $lightness: 0.14);
-    border-bottom-color: color.change($xusix-800, $lightness: 0.25);
-    background: linear-gradient(
-      color.change($xusix-800, $lightness: 0.51),
-      color.change($xusix-800, $lightness: 0.27) 50%,
-      color.change($xusix-800, $lightness: 0.19) 50%,
-      color.change($xusix-800, $lightness: 0.2)
-    );
-    box-shadow: 0 -1px 0 color.change($xusix-800, $lightness: 0.15) inset,
-      0 1px 0 color.change($xusix-800, $lightness: 0.45) inset;
+    border-color: var(--xusix-tab-border-hover);
+    border-bottom-color: var(--xusix-tab-border-bottom-hover);
+    background: var(--xusix-tab-bg-hover);
+    box-shadow: var(--xusix-tab-shadow-hover);
   }
   &:active {
-    border-color: color.change($xusix-800, $lightness: 0.04);
-    border-bottom-color: color.change($xusix-800, $lightness: 0.15);
-    background: linear-gradient(
-      color.change($xusix-800, $lightness: 0.41),
-      color.change($xusix-800, $lightness: 0.17) 50%,
-      color.change($xusix-800, $lightness: 0.09) 50%,
-      color.change($xusix-800, $lightness: 0.1)
-    );
-    box-shadow: 0 -1px 0 color.change($xusix-800, $lightness: 0.05) inset,
-      0 1px 0 color.change($xusix-800, $lightness: 0.35) inset;
+    border-color: var(--xusix-tab-border-active);
+    border-bottom-color: var(--xusix-tab-border-bottom-active);
+    background: var(--xusix-tab-bg-active);
+    box-shadow: var(--xusix-tab-shadow-active);
   }
 }
 
@@ -100,18 +220,22 @@ html {
 }
 
 .column-header {
-  background: linear-gradient(#636363, #202020 50%, #000 50%, #000);
-  color: #fff;
-  text-shadow: 0 1px 0 #0007;
-  border-top: 1px solid #858585;
-  border-bottom: 1px solid #000;
-  box-shadow: 0 -1px 0 #636363 inset, 0 1px 0 #858585 inset;
+  background: var(--xusix-header-bg);
+  color: var(--xusix-header-color);
+  text-shadow: var(--xusix-header-text-shadow);
+  border-top: 1px solid var(--xusix-header-border-top);
+  border-bottom: 1px solid var(--xusix-header-border-bottom);
+  box-shadow: var(--xusix-header-shadow);
 }
 
+// These two used to reference --dropdown-background-color and
+// --background-color, which upstream dropped when it moved to design tokens.
+// Left unresolved they made both surfaces transparent, showing the page
+// gradient straight through the timeline.
 .column-header__collapsible {
-  background-color: var(--dropdown-background-color);
+  background-color: var(--color-bg-secondary);
 }
 
 .column {
-  background-color: var(--background-color);
+  background-color: var(--color-bg-primary);
 }
