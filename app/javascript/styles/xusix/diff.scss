@@ -4,22 +4,12 @@
 // https://codepen.io/alanaktion/pen/ExpxLVa
 //
 // The raised chrome below (buttons, tab bars, column headers, page background)
-// is drawn with gradients and edge highlights, which upstream's flat design
-// tokens can't express. Each color scheme therefore publishes its own set of
-// --xusix-* chrome variables and the rules further down only read those, so
-// nothing here hard-codes a dark color that would leak into the light scheme.
-
-// Shared across both schemes: the pressed and hovered states of a button stay
-// brand red on any background, with white text over them.
+// is drawn with gradients and edge highlights that don't come from upstream's
+// design tokens. It's deliberately scheme-invariant: chrome stays dark no
+// matter which color scheme is active, only the content tokens set in
+// xusix.scss (timeline, compose form, modals, etc.) follow the scheme. The
+// --xusix-* custom properties exist for readability, not to vary by scheme.
 :root {
-  --xusix-button-bg-hover: linear-gradient(#e04e4e, #cd0c0c 45%, #ca0303);
-  --xusix-button-bg-active: linear-gradient(#660709, #4f0507);
-  --xusix-button-color-hover: #fff;
-  --xusix-button-shadow-active: 0 2px 2px #2c0304 inset;
-}
-
-[data-color-scheme='dark'],
-html:not([data-color-scheme]) {
   --xusix-red: #{$xusix-800};
   --xusix-red-lighter: #{$xusix-600};
 
@@ -33,6 +23,10 @@ html:not([data-color-scheme]) {
   --xusix-button-bg: linear-gradient(#3f3f3f, #0e0e0e);
   --xusix-button-color: #fff;
   --xusix-button-border: #070707;
+  --xusix-button-bg-hover: linear-gradient(#e04e4e, #cd0c0c 45%, #ca0303);
+  --xusix-button-bg-active: linear-gradient(#660709, #4f0507);
+  --xusix-button-color-hover: #fff;
+  --xusix-button-shadow-active: 0 2px 2px #2c0304 inset;
 
   --xusix-tab-bg: linear-gradient(#838383, #444 50%, #{$xusix-base-color} 50%, #333);
   --xusix-tab-color: #fff;
@@ -67,75 +61,6 @@ html:not([data-color-scheme]) {
   --xusix-header-border-top: #858585;
   --xusix-header-border-bottom: #000;
   --xusix-header-shadow: 0 -1px 0 #636363 inset, 0 1px 0 #858585 inset;
-}
-
-// The light scheme keeps the same raised shapes, but flips the convention: the
-// highlight sits on the top edge and the shadow on the bottom, and the reds
-// move to the pale end of the ramp so they stay in the background of the page
-// rather than fighting the content on top of them.
-[data-color-scheme='light'] {
-  --xusix-red: #{$xusix-700};
-  --xusix-red-lighter: #{$xusix-500};
-
-  --xusix-app-bg: linear-gradient(
-    #{$xusix-200},
-    #{color.change($xusix-200, $lightness: 0.97, $chroma: 0.02)}
-  );
-  --xusix-scrollbar-thumb: #{$xusix-500};
-  --xusix-scrollbar-track: rgb(255 255 255 / 45%);
-
-  --xusix-button-bg: linear-gradient(
-    #{$xusix-light-chrome-highlight},
-    #{$xusix-light-chrome-face}
-  );
-  --xusix-button-color: #{$xusix-light-primary-color};
-  --xusix-button-border: #{$xusix-light-chrome-edge};
-
-  --xusix-tab-bg: linear-gradient(
-    #{$xusix-light-chrome-highlight},
-    #{$xusix-light-chrome-upper} 50%,
-    #{$xusix-light-chrome-face} 50%,
-    #{$xusix-light-chrome-lower}
-  );
-  --xusix-tab-color: #{$xusix-light-primary-color};
-  --xusix-tab-border: #{$xusix-light-chrome-edge};
-  --xusix-tab-border-bottom: #{$xusix-light-chrome-edge-bottom};
-  --xusix-tab-bg-hover: linear-gradient(
-    #{color.change($xusix-800, $lightness: 0.98, $chroma: 0.02)},
-    #{color.change($xusix-800, $lightness: 0.93, $chroma: 0.04)} 50%,
-    #{color.change($xusix-800, $lightness: 0.88, $chroma: 0.06)} 50%,
-    #{color.change($xusix-800, $lightness: 0.91, $chroma: 0.05)}
-  );
-  --xusix-tab-border-hover: #{color.change($xusix-800, $lightness: 0.82, $chroma: 0.08)};
-  --xusix-tab-border-bottom-hover: #{color.change($xusix-800, $lightness: 0.75, $chroma: 0.09)};
-  --xusix-tab-shadow-hover:
-    0 -1px 0 #{color.change($xusix-800, $lightness: 0.84, $chroma: 0.06)} inset,
-    0 1px 0 #{color.change($xusix-800, $lightness: 0.99, $chroma: 0.01)} inset;
-  --xusix-tab-bg-active: linear-gradient(
-    #{color.change($xusix-800, $lightness: 0.92, $chroma: 0.04)},
-    #{color.change($xusix-800, $lightness: 0.87, $chroma: 0.06)} 50%,
-    #{color.change($xusix-800, $lightness: 0.82, $chroma: 0.08)} 50%,
-    #{color.change($xusix-800, $lightness: 0.85, $chroma: 0.07)}
-  );
-  --xusix-tab-border-active: #{color.change($xusix-800, $lightness: 0.76, $chroma: 0.09)};
-  --xusix-tab-border-bottom-active: #{color.change($xusix-800, $lightness: 0.7, $chroma: 0.1)};
-  --xusix-tab-shadow-active:
-    0 -1px 0 #{color.change($xusix-800, $lightness: 0.78, $chroma: 0.08)} inset,
-    0 1px 0 #{color.change($xusix-800, $lightness: 0.94, $chroma: 0.03)} inset;
-
-  --xusix-header-bg: linear-gradient(
-    #{$xusix-light-chrome-highlight},
-    #{$xusix-light-chrome-upper} 50%,
-    #{$xusix-light-chrome-face} 50%,
-    #{$xusix-light-chrome-face}
-  );
-  --xusix-header-color: #{$xusix-light-primary-color};
-  --xusix-header-text-shadow: 0 1px 0 rgb(255 255 255 / 70%);
-  --xusix-header-border-top: #{$xusix-light-chrome-highlight};
-  --xusix-header-border-bottom: #{$xusix-light-chrome-edge-bottom};
-  --xusix-header-shadow:
-    0 -1px 0 #{$xusix-light-chrome-edge} inset,
-    0 1px 0 #{$xusix-light-chrome-highlight} inset;
 }
 
 html {
@@ -217,17 +142,24 @@ html {
 
 .tabs-bar__wrapper {
   background: none;
+  border-top: 0;
 }
 
 .column-header {
   background: var(--xusix-header-bg);
   color: var(--xusix-header-color);
   text-shadow: var(--xusix-header-text-shadow);
+  border-color: #000;
   border-top: 1px solid var(--xusix-header-border-top);
   border-bottom: 1px solid var(--xusix-header-border-bottom);
   box-shadow: var(--xusix-header-shadow);
 }
 
+// The collapsible settings panel is visually attached to the column header,
+// but its content (checkboxes, labels) reads with the scheme-following
+// content tokens, so its background follows them too rather than forcing
+// dark-on-dark or dark-chrome-behind-light-text.
+//
 // These two used to reference --dropdown-background-color and
 // --background-color, which upstream dropped when it moved to design tokens.
 // Left unresolved they made both surfaces transparent, showing the page
@@ -238,4 +170,11 @@ html {
 
 .column {
   background-color: var(--color-bg-primary);
+}
+
+// Explicitly set account text colors since it should be theme-independent.
+.account {
+  --account-name-color: #{$xusix-primary-color};
+  --account-handle-color: #{$xusix-secondary-color};
+  --account-bio-color: #{$xusix-secondary-color};
 }

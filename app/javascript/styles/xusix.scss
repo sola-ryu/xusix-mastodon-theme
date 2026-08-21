@@ -7,9 +7,9 @@
 @use 'xusix/diff';
 @use 'xusix/redesign';
 
-// Xusix theme - override upstream design tokens for the dark scheme
-[data-color-scheme='dark'],
-html:not([data-color-scheme]) {
+// Shared by the base dark scheme below and by .navigation-panel further down,
+// which stays pinned to these values in every scheme — see the comment there.
+@mixin dark-content-tokens {
   --color-text-primary: #{$xusix-primary-color};
   --color-text-secondary: #{$xusix-secondary-color};
   --color-text-tertiary: #{$xusix-500};
@@ -44,7 +44,22 @@ html:not([data-color-scheme]) {
   --color-shadow-primary: rgb(0 0 0 / 60%);
 }
 
-// Xusix light theme - override upstream design tokens for the light scheme
+// Xusix theme - override upstream design tokens for the dark scheme.
+//
+// These tokens drive content surfaces (timeline, compose form, modals, etc).
+// The app chrome (buttons, tab bar, column header, base page background) is
+// intentionally scheme-invariant and always dark — see xusix/diff.scss.
+[data-color-scheme='dark'],
+html:not([data-color-scheme]) {
+  @include dark-content-tokens;
+}
+
+// Xusix light theme - override upstream design tokens for the light scheme.
+//
+// Same brand ramp as dark, flipped: text and fills move to the $xusix-600/700
+// end and soft surfaces move to $xusix-50/100, since the reds tuned to pop on
+// black fall below 4.5:1 on white. Every text token here clears 4.5:1 against
+// the surface it's designed for.
 [data-color-scheme='light'] {
   --color-text-primary: #{$xusix-light-primary-color};
   --color-text-secondary: #{$xusix-light-secondary-color};
@@ -101,4 +116,18 @@ html:not([data-color-scheme])[data-contrast='high'],
   --color-text-brand: #{$xusix-800};
   --color-bg-error-base: #{$cubik-red-dark};
   --color-border-primary: #{$xusix-200};
+}
+
+// .navigation-panel (the left sidebar: profile row, Home/Notifications/etc.
+// links, search, trends) declares no background of its own — it sits
+// directly on #mastodon's always-dark chrome gradient (xusix/diff.scss). Its
+// content tokens have to stay pinned to the dark values in every scheme, or
+// the light scheme's dark ink text renders on that dark backdrop and
+// disappears. This also covers .navigation-panel .navigation-bar, the
+// profile row at the top of the panel, through normal token inheritance —
+// the compose form's own .navigation-bar (the "replying to" indicator) lives
+// outside .navigation-panel and is unaffected, so it keeps following the
+// scheme like the rest of the compose form.
+.navigation-panel {
+  @include dark-content-tokens;
 }
