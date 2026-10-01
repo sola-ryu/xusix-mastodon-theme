@@ -1,4 +1,4 @@
-FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.22 AS build
+FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24 AS build
 
 ARG BUILD_DATE
 ARG VERSION
