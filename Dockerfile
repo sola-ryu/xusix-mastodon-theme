@@ -1,9 +1,12 @@
-FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24 AS build
+# syntax=docker/dockerfile:1
+
+FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24
 
 ARG BUILD_DATE
 ARG VERSION
 ARG MASTODON_VERSION
 LABEL build_version="Xusix version:- ${VERSION} Build-date:- ${BUILD_DATE}"
+LABEL org.opencontainers.image.source="https://github.com/svlt/xusix-mastodon-theme"
 
 ENV RAILS_ENV="production" \
     NODE_ENV="production" \
@@ -11,21 +14,24 @@ ENV RAILS_ENV="production" \
     S6_STAGE2_HOOK="/init-hook" \
     MASTODON_USE_LIBVIPS="true"
 
+# Theme files are bind-mounted so they add no layer; lscr "root" comes from the lscr-mastodon submodule
 RUN \
-    apk add --no-cache \
+  --mount=type=bind,source=app/javascript,target=/theme/javascript \
+  --mount=type=bind,source=public,target=/theme/public \
+  apk add --no-cache \
     ffmpeg \
     file \
+    gmp \
+    libffi \
     libpq \
     libidn \
     nodejs \
-    ruby \
-    ruby-bundler \
-    ruby-rdoc \
     vips \
     vips-heif \
     yaml && \
-    apk add --no-cache --virtual=build-dependencies \
+  apk add --no-cache --virtual=build-dependencies \
     build-base \
+    crane \
     icu-dev \
     libidn-dev \
     libpq-dev \
@@ -34,54 +40,87 @@ RUN \
     linux-headers \
     npm \
     openssl-dev \
-    ruby-dev \
     vips-dev \
     yaml-dev && \
-    echo "**** install mastodon ****" && \
-    mkdir -p /app/www && \
-    if [ -z ${MASTODON_VERSION+x} ]; then \
+  echo "**** install mastodon ****" && \
+  mkdir -p /app/www && \
+  if [ -z ${MASTODON_VERSION+x} ]; then \
     MASTODON_VERSION=$(curl -sX GET "https://api.github.com/repos/mastodon/mastodon/releases/latest" \
-    | awk '/tag_name/{print $4;exit}' FS='[""]'); \
-    fi && \
-    curl -s -o \
+    | jq -r '.tag_name'); \
+  fi && \
+  curl -s -o \
     /tmp/mastodon.tar.gz -L \
     "https://github.com/mastodon/mastodon/archive/${MASTODON_VERSION}.tar.gz" && \
-    tar xf \
+  tar xf \
     /tmp/mastodon.tar.gz -C \
     /app/www/ --strip-components=1 && \
-    rm -rf /tmp/* && \
-    cd /app/www && \
-    bundle config set --local deployment 'true' && \
-    bundle config set --local without 'development test exclude' && \
-    bundle config set silence_root_warning true && \
-    bundle install -j"$(nproc)" --no-cache && \
-    npm install -g corepack && \
-    corepack enable && \
-    yarn workspaces focus --production @mastodon/mastodon
+  echo "**** install ruby ****" && \
+  RUBY_VERSION=$(cat /app/www/.ruby-version) && \
+  ALPINE_VERSION=$(cat /etc/os-release | grep "VERSION_ID" | grep -oE "[[:digit:]]+.[[:digit:]]+") && \
+  crane export --platform linux/amd64 library/ruby:${RUBY_VERSION}-alpine${ALPINE_VERSION} - | tar -xv -C / usr/local/ && \
+  echo "**** add xusix theme ****" && \
+  cp -r /theme/javascript/. /app/www/app/javascript/ && \
+  cp -r /theme/public/. /app/www/public/ && \
+  echo 'xusix: styles/xusix.scss' >> /app/www/config/themes.yml && \
+  # Temporary workaround for old alpha color SCSS
+  find /app/www/app/javascript/ -name "*.scss" -type f -exec sed -E -i 's/rgba\((.*),\s*(0\.[0-9]*)\);/color.change(\1, $alpha: \2);/g' {} + && \
+  cd /app/www && \
+  bundle config set --local deployment 'true' && \
+  bundle config set --local without 'development test exclude' && \
+  bundle config set silence_root_warning true && \
+  bundle install -j"$(nproc)" --no-cache && \
+  npm install -g corepack && \
+  corepack enable && \
+  yarn workspaces focus --production @mastodon/mastodon && \
+  ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=precompile_placeholder \
+  ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=precompile_placeholder \
+  ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=precompile_placeholder \
+  OTP_SECRET=precompile_placeholder \
+  SECRET_KEY_BASE=precompile_placeholder \
+  bundle exec rails assets:precompile && \
+  bundle exec bootsnap precompile --gemfile app/ lib/ && \
+  rm -rf /app/www/node_modules && \
+  cd streaming && \
+  yarn workspaces focus --production @mastodon/streaming && \
+  printf "Linuxserver.io version: ${VERSION}\nBuild-date: ${BUILD_DATE}" > /build_version && \
+  echo "**** cleanup ****" && \
+  yarn cache clean && \
+  apk del --purge \
+    build-dependencies && \
+  # Remove assets not needed in runtime because they were compiled & copied to public
+  rm -r \
+    /app/www/app/javascript/fonts \
+    /app/www/app/javascript/icons \
+    /app/www/app/javascript/styles && \
+  rm -rf \
+    # Remove vendored sources for building native extensions.
+    /app/www/vendor/bundle/ruby/*/gems/hiredis-*/vendor/hiredis \
+    /app/www/vendor/bundle/ruby/*/gems/nokogiri-*/gumbo-parser \
+    /app/www/vendor/bundle/ruby/*/gems/nokogiri-*/patches \
+    /app/www/vendor/bundle/ruby/*/gems/pghero-*/app/assets \
+    # Remove build logs, temp files, and cache.
+    /app/www/vendor/bundle/ruby/*/build_info/ \
+    /app/www/vendor/bundle/ruby/*/cache/ \
+    /app/www/tmp/cache \
+    $HOME/.bundle/cache \
+    $HOME/.composer \
+    /tmp/* && \
+	find /app/www/vendor/bundle/ruby/*/extensions/ \( -name gem_make.out -o -name mkmf.log \) -delete && \
+  # Remove tests, documentations and other useless files.
+	find /app/www/vendor/bundle/ruby/*/gems/ \( -name 'doc' \
+    -o -name 'spec' \
+    -o -name 'test' \) \
+		-type d -maxdepth 2 -exec rm -fr "{}" + && \
+	find /app/www/vendor/bundle/ruby/*/gems/ \( -name 'README*' \
+    -o -name 'CHANGELOG*' \
+    -o -name 'CONTRIBUT*' \
+    -o -name '*LICENSE*' \
+    -o -name 'Rakefile' \
+    -o -name '.*' \) \
+    -type f -delete
 
-# Add theme files
-COPY --chown=1000:1000 app/javascript/ /app/www/app/javascript/
-COPY --chown=1000:1000 public/ /app/www/public/
-RUN echo 'xusix: styles/xusix.scss' >> /app/www/config/themes.yml
-# Temporary workaround for old alpha color SCSS
-RUN find /app/www/app/javascript/ -name "*.scss" -type f -exec sed -E -i 's/rgba\((.*),\s*(0\.[0-9]*)\);/color.change(\1, $alpha: \2);/g' {} +
-# TODO:  To use color.mix() with non-legacy color oklch(...), you must provide a $method.
+COPY --from=lscr root/ /
 
-RUN \
-    cd /app/www && \
-    ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=precompile_placeholder \
-    ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=precompile_placeholder \
-    ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=precompile_placeholder \
-    OTP_SECRET=precompile_placeholder \
-    SECRET_KEY_BASE=precompile_placeholder \
-    bundle exec rails assets:precompile && \
-    bundle exec bootsnap precompile --gemfile app/ lib/ && \
-    rm -rf /app/www/node_modules
+EXPOSE 80 443
 
-FROM lscr.io/linuxserver/mastodon:latest AS production
-
-LABEL org.opencontainers.image.source="https://github.com/svlt/xusix-mastodon-theme"
-
-COPY --from=build /app/www/public/ /app/www/public/
-COPY --from=build /app/www/config/themes.yml /app/www/config/themes.yml
-COPY app/javascript/images/ /app/www/app/javascript/images/
+VOLUME /config
