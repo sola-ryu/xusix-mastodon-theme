@@ -4,7 +4,13 @@ FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24
 
 ARG BUILD_DATE
 ARG VERSION
-ARG MASTODON_VERSION
+# Pinned to Mastodon 5.0.x. Do NOT leave this unset / "latest": an
+# unpinned fetch is how the instance accidentally jumped to Mastodon 5.0
+# (see README). Bump this to a newer 5.0.x tag to take a patch release;
+# a major-version bump needs a theme audit first, as 5.0's token system
+# and CSS-Module navigation/column headers are what this theme targets.
+# Override at build time with --build-arg MASTODON_VERSION=v5.0.1.
+ARG MASTODON_VERSION=v5.0.0
 LABEL build_version="Xusix version:- ${VERSION} Build-date:- ${BUILD_DATE}"
 LABEL org.opencontainers.image.source="https://github.com/svlt/xusix-mastodon-theme"
 
@@ -44,9 +50,8 @@ RUN \
     yaml-dev && \
   echo "**** install mastodon ****" && \
   mkdir -p /app/www && \
-  if [ -z ${MASTODON_VERSION+x} ]; then \
-    MASTODON_VERSION=$(curl -sX GET "https://api.github.com/repos/mastodon/mastodon/releases/latest" \
-    | jq -r '.tag_name'); \
+  if [ -z "${MASTODON_VERSION}" ]; then \
+    MASTODON_VERSION=v5.0.0; \
   fi && \
   curl -s -o \
     /tmp/mastodon.tar.gz -L \
@@ -61,9 +66,7 @@ RUN \
   echo "**** add xusix theme ****" && \
   cp -r /theme/javascript/. /app/www/app/javascript/ && \
   cp -r /theme/public/. /app/www/public/ && \
-  echo 'xusix: styles/xusix.scss' >> /app/www/config/themes.yml && \
-  # Temporary workaround for old alpha color SCSS
-  find /app/www/app/javascript/ -name "*.scss" -type f -exec sed -E -i 's/rgba\((.*),\s*(0\.[0-9]*)\);/color.change(\1, $alpha: \2);/g' {} + && \
+  printf 'xusix:\n  path: styles/xusix.scss\n' >> /app/www/config/themes.yml && \
   cd /app/www && \
   bundle config set --local deployment 'true' && \
   bundle config set --local without 'development test exclude' && \

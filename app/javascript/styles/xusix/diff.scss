@@ -3,12 +3,25 @@
 
 // https://codepen.io/alanaktion/pen/ExpxLVa
 //
-// The raised chrome below (buttons, tab bars, column headers, page background)
-// is drawn with gradients and edge highlights that don't come from upstream's
-// design tokens. It's deliberately scheme-invariant: chrome stays dark no
-// matter which color scheme is active, only the content tokens set in
+// The raised chrome below (buttons, page background) is drawn with
+// gradients and edge highlights that don't come from upstream's design
+// tokens. It's deliberately scheme-invariant: chrome stays dark no matter
+// which color scheme is active, only the content tokens set in
 // xusix.scss (timeline, compose form, modals, etc.) follow the scheme. The
 // --xusix-* custom properties exist for readability, not to vary by scheme.
+//
+// Mastodon 5.0 note: the column header and the navigation panel — the
+// other two pieces of chrome this file used to restyle — are CSS Modules
+// in 5.0 (app/javascript/mastodon/components/column_header/*.module.scss
+// and app/javascript/mastodon/features/navigation_panel/*.module.scss),
+// so there are no global .column-header / .navigation-panel classes for
+// a theme stylesheet to target any more. Their backgrounds are
+// var(--color-bg-primary) / var(--color-bg-desktop) respectively, so they
+// now follow the scheme via the base tokens in xusix.scss. The old
+// .column-header gradient, .drawer__tab / .column-header__button tab
+// chrome and .column-header__collapsible rules were therefore removed
+// here rather than left as dead selectors; see the audit note in
+// xusix.scss. The tab and header custom properties went with them.
 :root {
   --xusix-red: #{$xusix-800};
   --xusix-red-lighter: #{$xusix-600};
@@ -27,61 +40,23 @@
   --xusix-button-bg-active: linear-gradient(#660709, #4f0507);
   --xusix-button-color-hover: #fff;
   --xusix-button-shadow-active: 0 2px 2px #2c0304 inset;
-
-  --xusix-tab-bg: linear-gradient(#838383, #444 50%, #{$xusix-base-color} 50%, #333);
-  --xusix-tab-color: #fff;
-  --xusix-tab-border: #242424;
-  --xusix-tab-border-bottom: #404040;
-  --xusix-tab-bg-hover: linear-gradient(
-    #{color.change($xusix-800, $lightness: 0.51)},
-    #{color.change($xusix-800, $lightness: 0.27)} 50%,
-    #{color.change($xusix-800, $lightness: 0.19)} 50%,
-    #{color.change($xusix-800, $lightness: 0.2)}
-  );
-  --xusix-tab-border-hover: #{color.change($xusix-800, $lightness: 0.14)};
-  --xusix-tab-border-bottom-hover: #{color.change($xusix-800, $lightness: 0.25)};
-  --xusix-tab-shadow-hover:
-    0 -1px 0 #{color.change($xusix-800, $lightness: 0.15)} inset,
-    0 1px 0 #{color.change($xusix-800, $lightness: 0.45)} inset;
-  --xusix-tab-bg-active: linear-gradient(
-    #{color.change($xusix-800, $lightness: 0.41)},
-    #{color.change($xusix-800, $lightness: 0.17)} 50%,
-    #{color.change($xusix-800, $lightness: 0.09)} 50%,
-    #{color.change($xusix-800, $lightness: 0.1)}
-  );
-  --xusix-tab-border-active: #{color.change($xusix-800, $lightness: 0.04)};
-  --xusix-tab-border-bottom-active: #{color.change($xusix-800, $lightness: 0.15)};
-  --xusix-tab-shadow-active:
-    0 -1px 0 #{color.change($xusix-800, $lightness: 0.05)} inset,
-    0 1px 0 #{color.change($xusix-800, $lightness: 0.35)} inset;
-
-  --xusix-header-bg: linear-gradient(#636363, #202020 50%, #000 50%, #000);
-  --xusix-header-color: #fff;
-  --xusix-header-text-shadow: 0 1px 0 rgb(0 0 0 / 47%);
-  --xusix-header-border-top: #858585;
-  --xusix-header-border-bottom: #000;
-  --xusix-header-shadow: 0 -1px 0 #636363 inset, 0 1px 0 #858585 inset;
 }
 
 html {
   scrollbar-color: var(--xusix-scrollbar-thumb) var(--xusix-scrollbar-track);
 }
 
-// Change the appearance of buttons
-.button, .block-button, .btn {
+// Change the appearance of buttons. In 5.0 .button is a pill
+// (border-radius: var(--radius-round), no border, brand background); the
+// theme keeps its square, bordered, gradient buttons deliberately.
+// .block-button, .button-alternative-2 and .button-tertiary no longer
+// exist upstream, so they are not styled here.
+.button, .btn {
   &, .simple_form & {
     background: var(--xusix-button-bg);
     color: var(--xusix-button-color);
     border: 1px solid var(--xusix-button-border);
     border-radius: 2px;
-
-    &.button-alternative-2 {
-      color: var(--xusix-button-color);
-    }
-
-    &.button-tertiary {
-      color: var(--color-text-brand);
-    }
 
     &:hover:not([disabled], .disabled),
     &:focus:not([disabled], .disabled) {
@@ -111,8 +86,13 @@ html {
   }
 }
 
-#mastodon,
-.public-layout {
+// #mastodon and .public-layout no longer exist in 5.0 (the app root is
+// body.app-body under <html>, whose background upstream is
+// var(--color-bg-desktop)). The page gradient now goes on <html> itself,
+// where it shows through in the gutters around the content columns; the
+// navigation panel and column headers cover it with their own token
+// backgrounds (see the note in xusix.scss).
+html {
   background: var(--xusix-app-bg);
   background-attachment: fixed;
 }
@@ -121,58 +101,25 @@ html {
   fill: none;
 }
 
-.drawer__tab, .column-header__button {
-  border: 1px solid var(--xusix-tab-border);
-  border-bottom-color: var(--xusix-tab-border-bottom);
-  background: var(--xusix-tab-bg);
-  color: var(--xusix-tab-color);
-  &:hover {
-    border-color: var(--xusix-tab-border-hover);
-    border-bottom-color: var(--xusix-tab-border-bottom-hover);
-    background: var(--xusix-tab-bg-hover);
-    box-shadow: var(--xusix-tab-shadow-hover);
-  }
-  &:active {
-    border-color: var(--xusix-tab-border-active);
-    border-bottom-color: var(--xusix-tab-border-bottom-active);
-    background: var(--xusix-tab-bg-active);
-    box-shadow: var(--xusix-tab-shadow-active);
-  }
-}
-
+// .tabs-bar__wrapper still exists in 5.0 (components.scss), as the sticky
+// bar above the timeline in single-column layout.
 .tabs-bar__wrapper {
   background: none;
   border-top: 0;
 }
 
-.column-header {
-  background: var(--xusix-header-bg);
-  color: var(--xusix-header-color);
-  text-shadow: var(--xusix-header-text-shadow);
-  border-color: #000;
-  border-top: 1px solid var(--xusix-header-border-top);
-  border-bottom: 1px solid var(--xusix-header-border-bottom);
-  box-shadow: var(--xusix-header-shadow);
-}
-
-// The collapsible settings panel is visually attached to the column header,
-// but its content (checkboxes, labels) reads with the scheme-following
-// content tokens, so its background follows them too rather than forcing
-// dark-on-dark or dark-chrome-behind-light-text.
-//
-// These two used to reference --dropdown-background-color and
-// --background-color, which upstream dropped when it moved to design tokens.
-// Left unresolved they made both surfaces transparent, showing the page
-// gradient straight through the timeline.
-.column-header__collapsible {
-  background-color: var(--color-bg-secondary);
-}
+// .column-settings (the replacement for the old .column-header__collapsible
+// panel) is a global class in 5.0, but upstream sets no background on it —
+// it inherits the token colours of whatever dropdown/modal contains it, so
+// it already follows the scheme and needs no override here.
 
 .column {
   background-color: var(--color-bg-primary);
 }
 
 // Explicitly set account text colors since it should be theme-independent.
+// .account still defines --account-name-color etc. in 5.0
+// (components.scss), so this still applies.
 .account {
   --account-name-color: #{$xusix-primary-color};
   --account-handle-color: #{$xusix-secondary-color};
