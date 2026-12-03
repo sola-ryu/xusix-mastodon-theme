@@ -217,15 +217,23 @@ html:not([data-color-scheme])[data-contrast='high'][data-theme-color],
 //   middle <ul> list has NO background — the module's .root only
 //   *defines* --navigation-background-color, it never paints it — so
 //   the list sits directly on the page background. That is why the page
-//   gradient in xusix/diff.scss is scheme-aware (--xusix-app-bg is dark
-//   red in dark mode, a near-white tint in light mode) instead of the
-//   always-dark gradient the 4.x theme used. The earlier version of
-//   this note claimed the panel covered the gradient; the deployed
-//   screenshot proved it does not, and light mode was dark-on-dark
-//   until the gradient was fixed.
+//   background in xusix/diff.scss is a solid per scheme, equal to
+//   --color-bg-desktop ($xusix-900 in dark mode, $xusix-50 in light),
+//   instead of the always-dark gradient the 4.x theme used — and
+//   instead of the scheme-aware gradient the fd96933 fix tried first.
+//   The earlier version of this note claimed the panel covered the
+//   gradient; the deployed screenshot proved it does not, and light
+//   mode was dark-on-dark until the gradient was fixed. The gradient
+//   fix then left the sidebar in bands (near-white header/footer on
+//   solid $xusix-50, pinker middle on the $xusix-100 -> $xusix-50
+//   gradient), because a gradient can never match the solid token
+//   backgrounds the panel paints. Only a solid equal to the token
+//   makes the panel read as one surface, in both the logged-in panel
+//   and the logged-out public sidebar (same component, different
+//   branch in features/navigation_panel/index.tsx).
 //
 // The scheme-invariant dark chrome survives where 5.0 still has global
-// selectors for it: the buttons. The page background gradient and the
+// selectors for it: the buttons. The page background and the
 // tab bar are scheme-aware now (see xusix/diff.scss): both are surfaces
 // that transparent 5.0 chrome sits on in light mode. A theme that wants
 // a dark sidebar in light mode as well would need a flavour (custom

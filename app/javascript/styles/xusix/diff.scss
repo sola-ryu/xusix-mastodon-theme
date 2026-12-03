@@ -1,33 +1,67 @@
-@use 'sass:color';
 @use 'variables' as *;
 
 // https://codepen.io/alanaktion/pen/ExpxLVa
 //
-// The raised chrome below (buttons, page background) is drawn with
-// gradients and edge highlights that don't come from upstream's design
-// tokens. The buttons stay dark in both schemes (white text on the dark
-// gradient is readable either way), but the page background MUST follow
-// the scheme: in 5.0 the navigation panel's middle section (the <ul> with
-// Explore / Public Feeds / Saved Posts / list sections) has no background
-// of its own — only its sticky header and its flex:1 footer paint
-// var(--navigation-background-color) — so the list sits directly on the
-// page background. An always-dark gradient behind it is fine in dark
-// mode (light text on dark red) but dark-on-dark in light mode, where
-// the nav text tokens are dark. So --xusix-app-bg is dark red in dark
-// mode and a near-white red tint in light mode. A dark sidebar in light
-// mode is not achievable from a plain SCSS theme: the nav text colour
-// comes from the same scheme-wide --color-text-* tokens as the timeline,
-// so a dark sidebar would need light nav text the theme cannot scope.
-// Light mode is therefore fully light, and dark mode keeps the dark red
-// chrome. See also the note at the bottom of xusix.scss.
+// The raised chrome below (buttons) is drawn with gradients and edge
+// highlights that don't come from upstream's design tokens. The buttons
+// stay dark in both schemes (white text on the dark gradient is readable
+// either way), but the page background MUST be a solid colour per
+// scheme, equal to --color-bg-desktop — never a gradient. Why:
+//
+// In 5.0 the navigation panel is one component for both the logged-in
+// panel and the logged-out public sidebar
+// (features/navigation_panel/index.tsx renders the same <nav> with a
+// different branch per signed-in state), and its background is painted
+// in pieces: the sticky header and the flex:1 footer paint
+// var(--navigation-background-color) (= var(--color-bg-desktop), a
+// solid token), the multi-column wrapper paints var(--color-bg-desktop)
+// too, but the middle <ul> list and the logged-out content block have
+// NO background at all — the module's .root only *defines*
+// --navigation-background-color, it never paints it. So the middle of
+// the sidebar sits directly on the page background (html), while its
+// top and bottom sit on the solid desktop token. Any page background
+// that differs from --color-bg-desktop — a gradient, however subtle —
+// shows up as hard horizontal seams: a near-white top band, a pinker
+// middle band, a near-white bottom band, with the gutters a fourth
+// shade. That is exactly what xusix.com showed in both views after
+// the fd96933 fix (which made the gradient scheme-aware but kept it a
+// gradient: light $xusix-100 -> $xusix-50 against solid $xusix-50
+// header/footer). A gradient on html can never match the solid token
+// backgrounds, so the page background is now solid: $xusix-900 in dark
+// (== --color-bg-desktop there), $xusix-50 in light (== it there).
+// Header, list, logged-out content, footer, wrapper and gutters are
+// then all one colour, and the seams, the dead-space band and the
+// rounded-column notch all disappear with them — the dead space
+// itself is upstream's flex:1 footer (it pushes the footer to the
+// bottom of a 100dvh panel), which is invisible once it is the same
+// colour as everything around it.
+//
+// The same reasoning is why the other reported mess is NOT fixed
+// here, deliberately: the 24px-vs-32px left edges (the .list uses
+// margin-inline: var(--space-6), .loggedOutContent and .footer use
+// --space-8, and the active link's --color-bg-highlight pill fills
+// the full .list width so its edge sits 8px left of the icons) and
+// the footer link density are upstream CSS-Module internals — there
+// is no global class to target, and overriding the --space-* tokens
+// would move spacing app-wide. Likewise the "Log in" button is the
+// upstream tonal-accent Button (10% accent, borderless, by design);
+// on the old peach middle band it blended in, on the unified
+// near-white sidebar it reads exactly as vanilla Mastodon intends a
+// secondary action to read. A dark sidebar in light mode is not
+// achievable from a plain SCSS theme: the nav text colour comes from
+// the same scheme-wide --color-text-* tokens as the timeline, so a
+// dark sidebar would need light nav text the theme cannot scope.
+// Light mode is therefore fully light, and dark mode keeps the dark
+// red chrome. See also the note at the bottom of xusix.scss.
 :root {
   --xusix-red: #{$xusix-800};
   --xusix-red-lighter: #{$xusix-600};
 
-  --xusix-app-bg: linear-gradient(
-    #{$xusix-800},
-    #{color.change($xusix-800, $lightness: 0.15, $chroma: 0.04)}
-  );
+  // Solid, == --color-bg-desktop in each scheme (see header comment).
+  // NOT a gradient: a gradient can never match the solid token
+  // backgrounds the navigation panel paints, and the mismatch is
+  // visible as bands across the sidebar.
+  --xusix-app-bg: #{$xusix-900};
   --xusix-scrollbar-thumb: #{$xusix-800};
   --xusix-scrollbar-track: rgb(34 34 34 / 25%);
 
@@ -40,16 +74,17 @@
   --xusix-button-shadow-active: 0 2px 2px #2c0304 inset;
 }
 
-// Light scheme: the page background is a near-white red tint, not the
-// dark red gradient. This is what the transparent middle of the
-// navigation panel (and the collapsed nav, and the gutters around the
-// columns) sits on, so it has to be light for the dark light-scheme
-// text to read. Both stops are >= 0.95 oklch lightness, so the
-// dark light-scheme text keeps its contrast. Same specificity as :root
-// above, later in source order, so this wins in light mode. No-scheme
-// defaults to the dark gradient, matching xusix.scss.
+// Light scheme: the page background is the same solid colour as the
+// desktop token ($xusix-50), not a gradient — see the header comment.
+// This is what the transparent middle of the navigation panel (and the
+// collapsed nav, and the gutters around the columns) sits on, so it
+// has to be light for the dark light-scheme text to read AND identical
+// to the solid backgrounds the panel's header/footer paint, or the
+// sidebar shows bands. Same specificity as :root above, later in
+// source order, so this wins in light mode. No-scheme defaults to the
+// dark solid, matching xusix.scss.
 [data-color-scheme='light'] {
-  --xusix-app-bg: linear-gradient(#{$xusix-100}, #{$xusix-50});
+  --xusix-app-bg: #{$xusix-50};
 }
 
 html {
@@ -98,13 +133,14 @@ html {
 
 // #mastodon and .public-layout no longer exist in 5.0 (the app root is
 // body.app-body under <html>, whose background upstream is
-// var(--color-bg-desktop)). The page gradient now goes on <html> itself,
-// where it shows through in the gutters around the content columns — and
-// through the transparent middle of the navigation panel, whose header
-// and footer paint --navigation-background-color but whose <ul> list
-// does not (see the header comment in this file). That is why the
-// gradient itself is scheme-aware via --xusix-app-bg above, instead of
-// relying on the panel to cover it.
+// var(--color-bg-desktop)). The page background now goes on <html>
+// itself, where it shows through in the gutters around the content
+// columns — and through the transparent middle of the navigation panel,
+// whose header and footer paint --navigation-background-color but whose
+// <ul> list does not (see the header comment in this file). That is why
+// it is a solid per scheme, equal to --color-bg-desktop, instead of a
+// gradient: only a solid equal to the token can make the panel read as
+// one surface.
 html {
   background: var(--xusix-app-bg);
   background-attachment: fixed;
@@ -117,10 +153,10 @@ html {
 // .tabs-bar__wrapper still exists in 5.0 (components.scss), as the sticky
 // bar above the timeline in single-column layout. Upstream gives it
 // background: var(--color-bg-primary); the theme's `background: none`
-// lets the page gradient show through, which reads fine in dark mode
+// lets the page background show through, which reads fine in dark mode
 // (light text on dark red) but is dark-on-dark in light mode — the same
 // transparent-surface leak as the nav list. So light mode restores the
-// solid token background; dark mode keeps the gradient showing through.
+// solid token background; dark mode keeps the page background showing through.
 .tabs-bar__wrapper {
   background: none;
   border-top: 0;
