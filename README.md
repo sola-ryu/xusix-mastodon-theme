@@ -34,11 +34,35 @@ official Mastodon image:
 ./build.sh
 ```
 
-The Dockerfile pins Mastodon to **v5.0.0** (`ARG MASTODON_VERSION`,
-overridable with `--build-arg MASTODON_VERSION=v5.0.1` for a 5.0.x patch
-release). Do not unpin it: an unpinned fetch is how an instance
-accidentally jumped to Mastodon 5.0 in the first place. A major-version
-bump needs a theme audit first.
+The Dockerfile fetches the latest Mastodon release dynamically (the
+GitHub API `releases/latest` lookup, overridable with
+`--build-arg MASTODON_VERSION=vX.Y.Z`). That is a deliberate choice,
+not an oversight: the next major release is a long way off, but a
+rebuild can jump majors again — the accidental jump to 5.0 happened
+exactly this way — and a major-version bump needs a theme audit first,
+as 5.0's token system and CSS-Module navigation/column headers are
+what this theme targets. Pin it with `--build-arg` if you want to
+hold a version.
+
+## Logos
+
+The logo files live in `app/javascript/images/`. The inline logos
+(`logo-symbol-icon.svg`, `logo-symbol-wordmark.svg`,
+`logo_transparent.svg`) are already dynamic: they use `currentColor`,
+so they follow Mastodon's `color: var(--color-text-primary)` and
+change with the colour scheme. The standalone `logo.svg` (used as an
+`<img>` by Mastodon's `render_logo` helper and as the admin-uploaded
+custom app icon in the navigation header) cannot do that — an `<img>`
+SVG is an isolated document — so it carries its own
+`prefers-color-scheme` media query inside the file: dark strokes by
+default, near-white in dark mode. That tracks the OS/browser
+preference, not Mastodon's in-app Appearance setting, which is the
+only mechanism available to a plain SCSS theme. Changing the file
+does not update the already-uploaded app icon on a live instance:
+re-upload it in the admin Branding settings after redeploying.
+`app-icon.svg` stays a dark tile on purpose (it is the app/PWA
+icon). `logo_full.svg` is unused in Mastodon 5.0 (upstream no longer
+ships it) and was left alone.
 
 ## Files
 
