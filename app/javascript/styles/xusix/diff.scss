@@ -5,23 +5,21 @@
 //
 // The raised chrome below (buttons, page background) is drawn with
 // gradients and edge highlights that don't come from upstream's design
-// tokens. It's deliberately scheme-invariant: chrome stays dark no matter
-// which color scheme is active, only the content tokens set in
-// xusix.scss (timeline, compose form, modals, etc.) follow the scheme. The
-// --xusix-* custom properties exist for readability, not to vary by scheme.
-//
-// Mastodon 5.0 note: the column header and the navigation panel — the
-// other two pieces of chrome this file used to restyle — are CSS Modules
-// in 5.0 (app/javascript/mastodon/components/column_header/*.module.scss
-// and app/javascript/mastodon/features/navigation_panel/*.module.scss),
-// so there are no global .column-header / .navigation-panel classes for
-// a theme stylesheet to target any more. Their backgrounds are
-// var(--color-bg-primary) / var(--color-bg-desktop) respectively, so they
-// now follow the scheme via the base tokens in xusix.scss. The old
-// .column-header gradient, .drawer__tab / .column-header__button tab
-// chrome and .column-header__collapsible rules were therefore removed
-// here rather than left as dead selectors; see the audit note in
-// xusix.scss. The tab and header custom properties went with them.
+// tokens. The buttons stay dark in both schemes (white text on the dark
+// gradient is readable either way), but the page background MUST follow
+// the scheme: in 5.0 the navigation panel's middle section (the <ul> with
+// Explore / Public Feeds / Saved Posts / list sections) has no background
+// of its own — only its sticky header and its flex:1 footer paint
+// var(--navigation-background-color) — so the list sits directly on the
+// page background. An always-dark gradient behind it is fine in dark
+// mode (light text on dark red) but dark-on-dark in light mode, where
+// the nav text tokens are dark. So --xusix-app-bg is dark red in dark
+// mode and a near-white red tint in light mode. A dark sidebar in light
+// mode is not achievable from a plain SCSS theme: the nav text colour
+// comes from the same scheme-wide --color-text-* tokens as the timeline,
+// so a dark sidebar would need light nav text the theme cannot scope.
+// Light mode is therefore fully light, and dark mode keeps the dark red
+// chrome. See also the note at the bottom of xusix.scss.
 :root {
   --xusix-red: #{$xusix-800};
   --xusix-red-lighter: #{$xusix-600};
@@ -40,6 +38,18 @@
   --xusix-button-bg-active: linear-gradient(#660709, #4f0507);
   --xusix-button-color-hover: #fff;
   --xusix-button-shadow-active: 0 2px 2px #2c0304 inset;
+}
+
+// Light scheme: the page background is a near-white red tint, not the
+// dark red gradient. This is what the transparent middle of the
+// navigation panel (and the collapsed nav, and the gutters around the
+// columns) sits on, so it has to be light for the dark light-scheme
+// text to read. Both stops are >= 0.95 oklch lightness, so the
+// dark light-scheme text keeps its contrast. Same specificity as :root
+// above, later in source order, so this wins in light mode. No-scheme
+// defaults to the dark gradient, matching xusix.scss.
+[data-color-scheme='light'] {
+  --xusix-app-bg: linear-gradient(#{$xusix-100}, #{$xusix-50});
 }
 
 html {
@@ -89,9 +99,12 @@ html {
 // #mastodon and .public-layout no longer exist in 5.0 (the app root is
 // body.app-body under <html>, whose background upstream is
 // var(--color-bg-desktop)). The page gradient now goes on <html> itself,
-// where it shows through in the gutters around the content columns; the
-// navigation panel and column headers cover it with their own token
-// backgrounds (see the note in xusix.scss).
+// where it shows through in the gutters around the content columns — and
+// through the transparent middle of the navigation panel, whose header
+// and footer paint --navigation-background-color but whose <ul> list
+// does not (see the header comment in this file). That is why the
+// gradient itself is scheme-aware via --xusix-app-bg above, instead of
+// relying on the panel to cover it.
 html {
   background: var(--xusix-app-bg);
   background-attachment: fixed;
@@ -102,10 +115,19 @@ html {
 }
 
 // .tabs-bar__wrapper still exists in 5.0 (components.scss), as the sticky
-// bar above the timeline in single-column layout.
+// bar above the timeline in single-column layout. Upstream gives it
+// background: var(--color-bg-primary); the theme's `background: none`
+// lets the page gradient show through, which reads fine in dark mode
+// (light text on dark red) but is dark-on-dark in light mode — the same
+// transparent-surface leak as the nav list. So light mode restores the
+// solid token background; dark mode keeps the gradient showing through.
 .tabs-bar__wrapper {
   background: none;
   border-top: 0;
+}
+
+[data-color-scheme='light'] .tabs-bar__wrapper {
+  background: var(--color-bg-primary);
 }
 
 // .column-settings (the replacement for the old .column-header__collapsible
@@ -117,11 +139,19 @@ html {
   background-color: var(--color-bg-primary);
 }
 
-// Explicitly set account text colors since it should be theme-independent.
-// .account still defines --account-name-color etc. in 5.0
-// (components.scss), so this still applies.
+// Account text colors. Upstream defaults these to
+// var(--color-text-primary) / var(--color-text-secondary)
+// (components.scss), so the theme's overrides have to follow the scheme
+// too: the dark values below are near-white greys, which would be
+// invisible on white account rows in light mode.
 .account {
   --account-name-color: #{$xusix-primary-color};
   --account-handle-color: #{$xusix-secondary-color};
   --account-bio-color: #{$xusix-secondary-color};
+}
+
+[data-color-scheme='light'] .account {
+  --account-name-color: #{$xusix-light-primary-color};
+  --account-handle-color: #{$xusix-light-secondary-color};
+  --account-bio-color: #{$xusix-light-secondary-color};
 }

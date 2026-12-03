@@ -109,8 +109,10 @@
 // Xusix theme - override upstream design tokens for the dark scheme.
 //
 // These tokens drive content surfaces (timeline, compose form, modals, etc).
-// The app chrome (buttons, tab bar, base page background) is
-// intentionally scheme-invariant and always dark — see xusix/diff.scss.
+// The buttons are intentionally scheme-invariant and always dark — see
+// xusix/diff.scss. The page background and tab bar are NOT: they are
+// surfaces that transparent 5.0 chrome sits on, so they follow the
+// scheme in diff.scss.
 [data-color-scheme='dark'],
 [data-color-scheme='dark'][data-theme-color],
 html:not([data-color-scheme]),
@@ -208,12 +210,26 @@ html:not([data-color-scheme])[data-contrast='high'][data-theme-color],
 //   (app/javascript/mastodon/features/navigation_panel/*.module.scss),
 //   as is the column header, so a global theme stylesheet cannot target
 //   them by class name.
-// - The panel's background is --navigation-background-color, which is
-//   var(--color-bg-desktop) — i.e. it now follows the scheme via the base
-//   tokens above (dark red in dark, $xusix-50 in light), instead of
-//   sitting on the page gradient.
+// - Only the panel's sticky header and its flex:1 footer paint a
+//   background (--navigation-background-color, i.e.
+//   var(--color-bg-desktop), so they follow the scheme via the base
+//   tokens above: dark red in dark, $xusix-50 in light). The panel's
+//   middle <ul> list has NO background — the module's .root only
+//   *defines* --navigation-background-color, it never paints it — so
+//   the list sits directly on the page background. That is why the page
+//   gradient in xusix/diff.scss is scheme-aware (--xusix-app-bg is dark
+//   red in dark mode, a near-white tint in light mode) instead of the
+//   always-dark gradient the 4.x theme used. The earlier version of
+//   this note claimed the panel covered the gradient; the deployed
+//   screenshot proved it does not, and light mode was dark-on-dark
+//   until the gradient was fixed.
 //
 // The scheme-invariant dark chrome survives where 5.0 still has global
-// selectors for it: buttons, the page background gradient, and the tab
-// bar — see xusix/diff.scss. A theme that wants a dark sidebar in light
-// mode as well would need a flavour (custom JS/CSS Modules), not a skin.
+// selectors for it: the buttons. The page background gradient and the
+// tab bar are scheme-aware now (see xusix/diff.scss): both are surfaces
+// that transparent 5.0 chrome sits on in light mode. A theme that wants
+// a dark sidebar in light mode as well would need a flavour (custom
+// JS/CSS Modules), not a skin — the nav text colour comes from the
+// same scheme-wide --color-text-* tokens as the timeline, so there is
+// no way for a plain SCSS theme to give the nav light text while the
+// timeline keeps dark text.
